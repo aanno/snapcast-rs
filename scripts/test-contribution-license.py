@@ -5,7 +5,7 @@ from __future__ import annotations
 import runpy
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 CHECKER = runpy.run_path(
     str(Path(__file__).with_name("check-contribution-license.py"))
@@ -209,10 +209,26 @@ class ContributionLicenceTests(unittest.TestCase):
             self.assertEqual(run("owner/repo", 1), 0)
         self.assertEqual(published, [(c["sha"], "pending"), (c["sha"], "success")])
 
-    def test_description_version_does_not_count_as_acceptance(self) -> None:
+    def test_v1_comment_does_not_accept_v2(self):
         c = commit("alice", trailers="Signed-off-by: alice <alice@example.org>")
-        old = "- [x] I accept CONTRIBUTION-LICENSE v2 for my contribution."
-        self.assertTrue(check(pr("alice", [c], body=old), [c], []))
+        old = acceptance("alice")
+        old["body"] = (
+            "I accept CONTRIBUTION-LICENSE v1 for my contribution to this pull request, "
+            "including Fabian Schmieder's right to use, relicense, and sublicense it "
+            "without copyleft."
+        )
+        self.assertTrue(check(pr("alice", [c]), [c], [old]))
+        self.assertEqual(check(pr("alice", [c]), [c], [old, acceptance("alice")]), [])
+
+    def test_v2_status_cannot_reuse_a_v1_success(self):
+        publish = CHECKER["publish"]
+        api_mock = Mock()
+        with (
+            patch.dict(publish.__globals__, {"api": api_mock}),
+            patch.dict("os.environ", {"GITHUB_RUN_ID": "1"}),
+        ):
+            publish("owner/repo", "head", "success", "Verified")
+        self.assertIn("context=contribution-licence/v2", api_mock.call_args.args)
 
 
 if __name__ == "__main__":

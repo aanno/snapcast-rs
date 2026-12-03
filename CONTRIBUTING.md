@@ -17,11 +17,10 @@ subjects are checked by CI.
 
 ## Contribution licence
 
-The project remains GPL-3.0-only. A separate prospective contribution licence
-gives Fabian Schmieder (GitHub `metaneutrons`) a direct, non-exclusive right
-to use, modify, combine, distribute and sublicense an accepted contribution,
-including in proprietary products. It does not transfer copyright, change the
-public GPL licence, or clear earlier or third-party code.
+You license your new contributions to everyone under
+[Apache-2.0](LICENSES/Apache-2.0.txt) and retain your copyright. Apache-2.0
+allows reuse under its terms, including in proprietary products. The project
+as a whole is distributed under [GPL-3.0-only](LICENSE).
 
 Read the full [English Contribution Licence](CONTRIBUTION-LICENSE.md) and the
 [German version](CONTRIBUTION-LICENSE.de.md) before submitting code.
@@ -30,7 +29,7 @@ Read the full [English Contribution Licence](CONTRIBUTION-LICENSE.md) and the
    post the exact declaration as an unedited top-level comment from your own
    GitHub account after the agreement has been published.
 
-   `I accept CONTRIBUTION-LICENSE v1 for my contribution to this pull request, including Fabian Schmieder's right to use, relicense, and sublicense it without copyleft.`
+   `I accept CONTRIBUTION-LICENSE v2 and license my contribution to this pull request under Apache-2.0.`
 
 2. Sign off on every commit containing your material using `git commit -s`.
    Every named co-author adds a matching `Signed-off-by:` trailer. Use an
@@ -41,7 +40,7 @@ Read the full [English Contribution Licence](CONTRIBUTION-LICENSE.md) and the
    and licences. Obtain permission for employer-owned or confidential material
    before submission.
 
-GitHub requires the `contribution-licence` status to pass before merging into
+GitHub requires the `contribution-licence/v2` status to pass before merging into
 `main`. The check runs on pull request updates and when comments are posted,
 edited, or deleted. To fix a typo in a declaration, post a fresh comment.
 The check verifies GitHub's author attribution and reports on the current
@@ -50,5 +49,11 @@ The project owner and approved project bots are exempt for their own work on
 same-repository pull requests. External authors on those pull requests still
 need their own declarations and sign-offs.
 
-The agreement applies prospectively. Earlier contributions require separate
-permissions for uses outside their existing licence.
+Version 2 applies prospectively. Earlier grants retain their terms. If your
+pull request was already open when version 2 was published, post the new
+declaration before merge. For historical terms, see
+[Contribution Licence v1](LICENSES/CONTRIBUTION-LICENSE-v1.md).
+
+For distributions that include Apache-2.0 contributions, include the
+[Apache-2.0 licence text](LICENSES/Apache-2.0.txt) and preserve applicable
+notices as required by section 4.

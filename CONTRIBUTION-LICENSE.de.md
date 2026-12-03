@@ -1,86 +1,78 @@
-# Beitragslizenz (Version 1)
+# Beitragslizenz (Version 2)
 
 Diese Beitragslizenz gilt für Material, das Du bewusst zur Aufnahme in
-**snapcast-rs** einreichst. Sie gilt nur, nachdem diese Fassung im Repository
-veröffentlicht wurde und der Contributor die Annahmeschritte in Abschnitt 9
-für den jeweiligen Beitrag durchgeführt hat. Sie ändert nicht die Rechte an
-früheren Commits, importiertem Code oder Material Dritter.
+**snapcast-rs** einreichst. Sie gilt für einen Beitrag erst, nachdem diese
+Fassung im Repository veröffentlicht wurde und der Contributor die
+Annahmeschritte in Abschnitt 9 für diesen Beitrag durchgeführt hat.
 
 **Contributor** ist die natürliche oder juristische Person, die die Rechte am
-Beitrag hält oder kontrolliert und diese Lizenz annimmt. **Empfänger** ist
-**Fabian Schmieder (GitHub: `metaneutrons`)** persönlich. Der Empfänger darf
-die Rechte unmittelbar oder durch Auftragnehmer ausüben und an juristische
-Personen, Kunden und weitere Empfänger unterlizenzieren, auch für proprietäre
-Produkte. Die Benennung des Empfängers überträgt kein Urheberrecht.
+Beitrag hält oder kontrolliert und diese Lizenz annimmt.
 
 ## 1. Beitrag
 
 Ein Beitrag ist Code, ein Test, eine Dokumentation, Konfiguration, Testdaten,
 ein Beispiel, ein Gestaltungselement oder anderes Material, das Du über einen
 Pull Request, Patch, Commit, Issue oder einen anderen vom Projekt kontrollierten
-Kanal bewusst zur Aufnahme in snapcast-rs anbietest. Ein ausdrücklich als
-„Not a Contribution“ gekennzeichneter Kommentar oder eine solche Datei ist
+Kanal bewusst zur Aufnahme in snapcast-rs anbietest. Ein ausdrücklich als „Not
+a Contribution“ gekennzeichneter Kommentar oder eine solche Datei ist
 ausgenommen.
 
 Diese Lizenz erfasst den durch den Pull Request und seine Commits bestimmten
 Beitrag. Ein späterer Pull Request oder eine wesentliche Änderung ist ein neuer
 Beitrag und muss nach der dann geltenden Fassung angenommen werden.
 
-## 2. Einräumung an den Empfänger
+## 2. Öffentliche Lizenzeinräumung
 
-Du räumst dem Empfänger, vorbehaltlich dieser Lizenz, ein weltweites,
-nicht-ausschließliches, unbefristetes, im gesetzlich zulässigen Umfang
-unwiderrufliches, übertragbares und unterlizenzierbares Recht ohne vertragliche
-Lizenzgebühr ein,
+Du lizenzierst jeden nach dieser Fassung angenommenen Beitrag jedermann unter
+der [Apache License, Version 2.0](LICENSES/Apache-2.0.txt) (SPDX: Apache-2.0).
+Du bist dabei der Contributor. Die Apache-Lizenz regelt die den Empfängern
+eingeräumten Rechte. Die Einräumung ist unentgeltlich, weltweit
+und zeitlich unbegrenzt sowie im gesetzlich zulässigen Umfang unwiderruflich.
 
-- den Beitrag zu vervielfältigen, zu speichern, zu hosten und bereitzustellen;
-- ihn zu ändern, zu übersetzen, anzupassen und Bearbeitungen zu schaffen;
-- ihn mit anderem Material sowie mit Werken unter GPL-3.0-only oder anderen
-  Lizenzen zu verbinden;
-- ihn kommerziell oder nichtkommerziell zu nutzen, auch in proprietären
-  Produkten und Diensten ohne Copyleft-Pflicht;
-- Quell- und Objektformen zu verbreiten, zu verkaufen, zu vermieten, öffentlich
-  zugänglich zu machen, öffentlich auszustellen und öffentlich aufzuführen;
-- weitere Lizenzen und Erlaubnisse zu erteilen, einschließlich proprietärer,
-  Open-Source- und Copyleft-Bedingungen.
+Das Urheberrecht an Deinem Beitrag bleibt bei Dir. Du darfst ihn weiterhin
+selbst nutzen, lizenzieren und veröffentlichen. Die Einräumung ist auf die
+Rechte beschränkt, die Du rechtlich einräumen kannst. Sie erfasst keine Rechte
+an Material Dritter, Marken, Patenten oder vertraulichen Informationen, die Du
+nicht kontrollierst.
 
-Die oben genannten Einräumungen erfassen die bekannten digitalen und
-körperlichen Nutzungsformen, insbesondere die Verbreitung in Quell- und
-Objektform, Downloads, Hosting, On-Premises- und Dienstnutzung, Bearbeitung,
-Verbindung mit anderem Material und Unterlizenzierung. Sie sind keine
-Übertragung des Urheberrechts. Das Urheberrecht bleibt bei Dir; Du darfst den
-Beitrag weiterhin selbst nutzen, lizenzieren und veröffentlichen.
+## 3. Verhältnis zur GPL des Projekts und zu Version 1
 
-Die Einräumung ist auf die Rechte beschränkt, die Du rechtlich einräumen kannst.
-Sie erfasst keine Rechte an Material Dritter, Marken, Patenten oder
-vertraulichen Informationen, die Du nicht kontrollierst.
+Das Projekt als Ganzes wird weiterhin unter **GPL-3.0-only** verbreitet. Ein
+nach dieser Fassung angenommener Beitrag ist jedermann unter Apache-2.0
+lizenziert und wird als Teil des Projekts außerdem unter GPL-3.0-only verbreitet.
+Dadurch wird das Gesamtprojekt nicht unter Apache-2.0 umgestellt, werden keine
+GPL-Pflichten für Projektverbreitungen beseitigt und keine Rechte an den Werken
+anderer Contributors eingeräumt.
 
-## 3. Verhältnis zur GPL des Projekts
+Wer einen Beitrag unter Apache-2.0 weiterverbreitet, muss diese Lizenz
+beachten. Dazu gehören die Vorgaben aus Abschnitt 4, eine Kopie der
+Apache-Lizenz beizufügen, geänderte Dateien zu kennzeichnen und einschlägige
+Urheberrechts-, Patent-, Marken- und Namensnennungshinweise sowie anwendbare
+Inhalte einer NOTICE-Datei beizubehalten. Für eine proprietäre Verbreitung
+von anderem Projektmaterial ist weiterhin die Erlaubnis der jeweiligen
+Rechteinhaber erforderlich.
 
-Das Projekt und das bereits darin veröffentlichte Material bleiben
-**GPL-3.0-only**, sofern ein anderer Rechteinhaber keine zusätzliche Erlaubnis
-erteilt hat. Diese Lizenz gibt dem Empfänger eine zusätzliche unmittelbare
-Erlaubnis für einen angenommenen Beitrag. Sie lizenziert das Projekt nicht
-öffentlich um, beseitigt keine GPL-Pflichten öffentlicher Verbreitung und
-bedeutet nicht, dass andere Contributors proprietäre Rechte eingeräumt haben.
-
-Diese Fassung wirkt nicht rückwirkend. Sie erfasst kein Material, das vor
-Veröffentlichung dieser Lizenz übernommen wurde. Für eine proprietäre
-Veröffentlichung müssen frühere Rechte gesondert mit den jeweiligen
-Rechteinhabern geklärt werden.
+Frühere Einräumungen, einschließlich solcher nach
+[Version 1](LICENSES/CONTRIBUTION-LICENSE-v1.de.md), gelten zu ihren bisherigen
+Bedingungen fort. Jede neue Fassung gilt nur für Beiträge, die nach ihrer
+Veröffentlichung angenommen werden. Eine zusätzliche Rechtseinräumung für
+einen früheren Beitrag bedarf einer gesonderten Annahme.
 
 ## 4. Deutsches Urheberrecht und Urheberpersönlichkeitsrechte
 
-Soweit deutsches Urheberrecht anwendbar ist, soll die Einräumung ein einfaches
-Nutzungsrecht im Sinne des § 31 Abs. 2 UrhG sein, zeitlich, räumlich und
-inhaltlich auf die oben genannten Nutzungsformen beschränkt. Gesetzliche,
-nicht abdingbare Rechte, insbesondere Rechte hinsichtlich einer nicht
-ausdrücklich genannten Nutzung, bleiben unberührt.
+Soweit deutsches Urheberrecht anwendbar ist, soll die öffentliche Einräumung ein
+einfaches Nutzungsrecht im Sinne des § 31 Abs. 2 UrhG sein, unentgeltlich und
+zeitlich, räumlich und inhaltlich unbeschränkt. Die unentgeltliche Einräumung
+eines einfachen Nutzungsrechts an jedermann ist der in § 32 Abs. 3 Satz 3 UrhG
+geregelte Fall. Sie umfasst ausdrücklich auch
+Nutzungsarten, die zum Zeitpunkt der Einräumung unbekannt sind (§ 31a Abs. 1
+Satz 2 UrhG). Dein gesetzliches Widerrufsrecht für solche unbekannten
+Nutzungsarten nach § 31a Abs. 1 Satz 4 UrhG bleibt unberührt, da darauf nicht
+im Voraus verzichtet werden kann (§ 31a Abs. 4 UrhG).
 
-Die Parteien beabsichtigen eine Einräumung ohne vertragliche Lizenzgebühr.
 Nichts in dieser Lizenz verzichtet auf zwingende, nicht abdingbare Ansprüche
 oder Schutzvorschriften. Für Computerprogramme schließt § 69a Abs. 5 UrhG die
-§§ 32 bis 32g UrhG aus; diese Vereinbarung behauptet daher nicht, dass diese
+§§ 32 bis 32g UrhG aus; diese Lizenz behauptet daher nicht, dass diese
 Vergütungsregeln auf Softwarecode anwendbar sind. Für Dokumentation,
 Gestaltungselemente oder anderes geschütztes Material, das kein
 Computerprogramm ist, können sie einschlägig bleiben. Soweit sie gelten,
@@ -92,59 +84,54 @@ Release Notes und Hinweisen nennen.
 
 ## 5. Patentrecht
 
-Soweit Du Patentansprüche besitzt oder kontrollierst, die durch den Beitrag
-allein oder in Verbindung mit dem Projekt zwingend verletzt würden, räumst Du
-dem Empfänger eine weltweite, nicht-ausschließliche, unbefristete und
-lizenzgebührenfreie Patentlizenz ein, den Beitrag und solche Verbindungen
-herzustellen, herstellen zu lassen, zu nutzen, anzubieten, zu verkaufen, zu
-importieren und anderweitig zu übertragen.
-
-Die Patentlizenz erfasst nur Ansprüche, die Du lizenzieren kannst, und keine
-eigenständigen Erfindungen oder nicht zwingend verletzten Ansprüche. Sie endet
-für eine Partei, die im gesetzlich zulässigen Umfang einen Patentprozess mit
-dem Vorwurf einleitet, der Beitrag oder das Projekt verletze ein Patent.
+Die Patentlizenz in Abschnitt 3 der Apache-Lizenz gilt für den Beitrag. Sie
+erfasst Patentansprüche, die Du lizenzieren kannst und die durch den Beitrag
+allein oder in Verbindung mit dem Projekt zwingend verletzt würden. Sie endet
+für einen Empfänger, der einen Patentprozess mit dem Vorwurf einleitet, der
+Beitrag oder das Projekt verletze ein Patent, wie in diesem Abschnitt geregelt.
 
 ## 6. Zusicherungen
 
-Mit der Annahme dieser Lizenz erklärst Du, dass
+Mit der Annahme dieser Lizenz erklärt der Contributor, dass
 
-1. Du den Beitrag selbst geschaffen hast oder zu dieser Lizenzierung berechtigt
-   bist;
+1. er den Beitrag selbst geschaffen hat oder zu dieser Lizenzierung berechtigt
+   ist;
 2. Arbeitgeber, Auftraggeber, Hochschule oder andere Rechteinhaber die
    Einräumung erforderlichenfalls genehmigt haben;
 3. Material Dritter im Pull Request mit Quelle und Lizenz gekennzeichnet ist
-   und Du zu seiner Aufnahme berechtigt bist;
+   und der Contributor die Erlaubnis hat, es in das Projekt aufzunehmen und wie
+   hier vorgesehen zu lizenzieren;
 4. keine vertraulichen Informationen, Geschäftsgeheimnisse, Signaturschlüssel
    oder mit dieser Lizenz unvereinbaren Beschränkungen unterliegendes Material
-   enthalten ist;
-5. Du KI-gestütztes oder generiertes Material geprüft, Verantwortung dafür
-   übernommen und angemessene Schritte gegen die unberechtigte Wiedergabe
-   fremden Materials unternommen hast.
+   enthalten ist; und
+5. KI-gestütztes oder generiertes Material geprüft wurde und der Contributor
+   angemessene Schritte gegen die unberechtigte Wiedergabe fremden Materials
+   unternommen hat.
 
-Du handelst nicht im Namen einer anderen Person und reichst deren Werk nicht
-ohne deren Berechtigung ein.
+Der Contributor gibt keine Zusicherungen im Namen einer anderen Person ab und
+reicht deren Werk nicht ohne deren Berechtigung ein.
 
 ## 7. Namensnennung, Commit-Daten und öffentliche Dokumentation
 
-Du stimmst zu, dass Git-Autor- und Committer-Felder, ein
-`Co-authored-by`-Trailer und der Pull-Request als angemessene
-Namensnennung und Projektnachweis dienen. Das Projekt darf den
-Annahmenachweis und die einschlägigen Git-Metadaten so lange aufbewahren, wie
-dies zum Nachweis von Herkunft und Lizenzumfang erforderlich ist. Das
-öffentliche Repository und der Git-Hosting-Dienst können diese Angaben
-veröffentlichen.
+Der Contributor stimmt zu, dass Git-Autor- und Committer-Felder, ein
+Co-authored-by-Trailer und der Pull Request als angemessene Namensnennung und
+Projektnachweis dienen. Das Projekt darf den Annahmenachweis und die
+maßgeblichen Git-Metadaten so lange aufbewahren, wie dies zum Nachweis von
+Herkunft und Lizenzumfang erforderlich ist. Das öffentliche Repository und der
+Git-Hosting-Dienst können diese Angaben veröffentlichen.
 
-Der Empfänger darf die Namensnennung für die Zukunft berichtigen oder, soweit
-möglich, pseudonymisieren. Eine Entfernung aus bereits bestehenden öffentlichen
-Kopien kann nicht zugesichert werden.
+Der Projekteigentümer darf die Namensnennung für die Zukunft berichtigen oder,
+soweit möglich, pseudonymisieren. Eine Entfernung aus bereits bestehenden
+öffentlichen Kopien kann nicht zugesichert werden.
 
 ## 8. Gewährleistung und Haftung
 
 Der Beitrag wird im gesetzlich zulässigen Umfang ohne Gewährleistung
-bereitgestellt. Keine Partei schließt Haftung für Vorsatz, grobe
-Fahrlässigkeit, arglistiges Verschweigen, Verletzung von Leben, Körper oder
-Gesundheit oder sonstige zwingend nicht abdingbare Haftung aus. Jede weitere
-Haftungsbegrenzung gilt nur im gesetzlich zulässigen Umfang.
+bereitgestellt. Ergänzend gelten die Abschnitte 7 und 8 der Apache-Lizenz.
+Keine Partei schließt Haftung für Vorsatz, grobe Fahrlässigkeit, arglistiges
+Verschweigen, Verletzung von Leben, Körper oder Gesundheit oder sonstige
+zwingend nicht abdingbare Haftung aus. Jede weitere Haftungsbegrenzung gilt nur
+im gesetzlich zulässigen Umfang.
 
 ## 9. Annahme und Versionen
 
@@ -153,12 +140,12 @@ Repository veröffentlicht wurde, indem er einen nicht nachträglich bearbeitete
 Top-Level-Kommentar im Pull Request vom eigenen authentifizierten GitHub-Konto
 veröffentlicht. Der Kommentar muss genau lauten:
 
-   `I accept CONTRIBUTION-LICENSE v1 for my contribution to this pull request, including Fabian Schmieder's right to use, relicense, and sublicense it without copyleft.`
+    I accept CONTRIBUTION-LICENSE v2 and license my contribution to this pull request under Apache-2.0.
 
 Der Autor des Pull Requests, jeder Commit-Autor und jeder genannte Co-Autor
 muss einen eigenen Annahmekommentar veröffentlichen. Das kommentierende Konto
 muss mit dem von GitHub zugeordneten Autorenkonto übereinstimmen. Jeder
-Commit-Autor und Co-Autor muss zusätzlich einen passenden `Signed-off-by:`-Trailer
+Commit-Autor und Co-Autor muss zusätzlich einen passenden Signed-off-by-Trailer
 hinzufügen. Dieser dokumentiert neben dem authentifizierten Annahmekommentar
 die Herkunft des Beitrags.
 
@@ -166,11 +153,6 @@ Der Projekteigentümer und zugelassene Projektbots sind für eigene Beiträge in
 Pull Requests aus demselben Repository von diesen Schritten befreit. Alle
 übrigen Contributors müssen die Annahmeschritte durchführen. Die Zusicherungen
 in Abschnitt 6 gelten weiter.
-
-Eine neue Fassung gilt nur für Beiträge, die nach ihrer Veröffentlichung
-angenommen werden. Eine spätere Fassung ändert eine frühere Einräumung nicht,
-sofern der betreffende Contributor die Annahme nicht erneut erklärt.
-
 
 ## 10. Anwendbares Recht
 

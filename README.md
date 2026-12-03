@@ -598,4 +598,6 @@ Library crates published to [crates.io](https://crates.io): `snapcast-proto`, `s
 
 GPL-3.0-only — same as the original Snapcast.
 
-Contributions are subject to the prospective [Contribution Licence v1](CONTRIBUTION-LICENSE.md). It gives Fabian Schmieder a direct, non-exclusive licence for accepted contributions, including proprietary sublicensing, without changing the public GPL licence or clearing earlier and third-party code.
+New contributions are licensed under Apache-2.0 through the
+[Contribution Licence v2](CONTRIBUTION-LICENSE.md). See the
+[contribution guide](CONTRIBUTING.md) for the acceptance process.

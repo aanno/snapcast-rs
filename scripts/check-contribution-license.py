@@ -8,11 +8,10 @@ import re
 import subprocess
 import sys
 
-CONTEXT = "contribution-licence"
+CONTEXT = "contribution-licence/v2"
 DECLARATION = (
-    "I accept CONTRIBUTION-LICENSE v1 for my contribution to this pull request, "
-    "including Fabian Schmieder's right to use, relicense, and sublicense it "
-    "without copyleft."
+    "I accept CONTRIBUTION-LICENSE v2 and license my contribution to this pull request "
+    "under Apache-2.0."
 )
 OWNER = "metaneutrons"
 PROJECT_BOTS = {
@@ -130,7 +129,7 @@ def check(pr, commits, comments, resolve_coauthors):
     opener = pr["user"]
     problems = []
     if not exempt(opener, pr) and (not login(opener) or login(opener) not in accepted):
-        problems.append("The pull request author must post the unedited CLA comment.")
+        problems.append("The pull request author must post the unedited CLA v2 comment from CONTRIBUTING.md.")
     for commit in commits:
         problems.extend(check_commit(commit, pr, accepted, resolve_coauthors))
     return problems
