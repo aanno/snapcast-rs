@@ -5,6 +5,7 @@ from __future__ import annotations
 import runpy
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 CHECKER = runpy.run_path(
     str(Path(__file__).with_name("check-contribution-license.py"))
@@ -185,6 +186,25 @@ class ContributionLicenceTests(unittest.TestCase):
         c = commit("alice", trailers="Signed-off-by: alice <alice@example.org>")
         self.assertTrue(check(pr("bob", [c]), [c], [acceptance("alice")]))
         self.assertEqual(check(pr("bob", [c]), [c], [acceptance("alice"), acceptance("bob")]), [])
+
+    def test_merge_candidate_uses_the_live_base_branch(self):
+        pull = {
+            "state": "open",
+            "base": {"ref": "main", "sha": "original-base"},
+            "head": {"sha": "head"},
+            "merge_commit_sha": "test-merge",
+            "mergeable": True,
+        }
+        responses = {
+            "repos/owner/repo/pulls/1": pull,
+            "repos/owner/repo/git/commits/test-merge": {
+                "parents": [{"sha": "live-base"}, {"sha": "head"}],
+            },
+            "repos/owner/repo/git/ref/heads/main": {"object": {"sha": "live-base"}},
+        }
+        candidate = CHECKER["merge_candidate"]
+        with patch.dict(candidate.__globals__, {"api": responses.__getitem__}):
+            self.assertEqual(candidate("owner/repo", "repos/owner/repo/pulls/1"), (pull, "test-merge"))
 
     def test_description_version_does_not_count_as_acceptance(self) -> None:
         c = commit("alice", trailers="Signed-off-by: alice <alice@example.org>")

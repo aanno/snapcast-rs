@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check CLA declarations and publish a status on GitHub's test merge commit."""
+"""Check CLA declarations and publish a status on the verified pull request head."""
 from __future__ import annotations
 
 import json
@@ -148,7 +148,9 @@ def merge_candidate(repo, pr_path):
             return None, None
         if pr["mergeable"] and sha:
             parents = api(f"repos/{repo}/git/commits/{sha}")["parents"]
-            if [parent["sha"] for parent in parents] == [pr["base"]["sha"], pr["head"]["sha"]]:
+            # The pull request's base SHA can still describe the original base.
+            base_sha = api(f"repos/{repo}/git/ref/heads/main")["object"]["sha"]
+            if [parent["sha"] for parent in parents] == [base_sha, pr["head"]["sha"]]:
                 return pr, sha
         time.sleep(2)
     raise ValueError("GitHub did not return a current test merge commit")
@@ -171,12 +173,16 @@ def run(repo, number):
     if not sha:
         print("No merge candidate for an open pull request targeting main.")
         return 0
-    publish(repo, sha, "pending", "Checking the contribution licence.")
+    head_sha = pr["head"]["sha"]
+    publish(repo, head_sha, "pending", "Checking the contribution licence.")
     try:
         comments = pages(comments_path)
         commits = pages(f"{pr_path}/commits?per_page=100")
         problems = check(pr, commits, comments, lambda commit: coauthor_logins(repo, commit))
         if not problems:
+            open_pulls = pages(f"repos/{repo}/pulls?state=open&base=main&per_page=100")
+            if [entry["number"] for entry in open_pulls if entry["head"]["sha"] == head_sha] != [number]:
+                problems.append("Use a unique head commit for this pull request.")
             current, current_sha = merge_candidate(repo, pr_path)
             if current_sha != sha or current["head"]["sha"] != pr["head"]["sha"]:
                 problems.append("The merge candidate changed during the check.")
@@ -185,12 +191,12 @@ def run(repo, number):
         if problems:
             for problem in problems:
                 print(f"::error::{problem}")
-            publish(repo, sha, "failure", "CLA declaration or sign-off missing. See CONTRIBUTING.md.")
+            publish(repo, head_sha, "failure", "Contribution licence check failed. See CONTRIBUTING.md.")
             return 1
-        publish(repo, sha, "success", "Contribution licence requirements satisfied.")
+        publish(repo, head_sha, "success", "Contribution licence requirements satisfied.")
         return 0
     except Exception:
-        publish(repo, sha, "error", "Could not verify the contribution licence.")
+        publish(repo, head_sha, "error", "Could not verify the contribution licence.")
         raise
 
 

@@ -44,7 +44,8 @@ Read the full [English Contribution Licence](CONTRIBUTION-LICENSE.md) and the
 GitHub requires the `contribution-licence` status to pass before merging into
 `main`. The check runs on pull request updates and when comments are posted,
 edited, or deleted. To fix a typo in a declaration, post a fresh comment.
-The check uses GitHub's author attribution and the current test merge commit.
+The check verifies GitHub's author attribution and reports on the current
+pull request head. Use a unique head commit for each open pull request.
 The project owner and approved project bots are exempt for their own work on
 same-repository pull requests. External authors on those pull requests still
 need their own declarations and sign-offs.
