@@ -7,7 +7,6 @@ import os
 import re
 import subprocess
 import sys
-import time
 
 CONTEXT = "contribution-licence"
 DECLARATION = (
@@ -137,23 +136,8 @@ def check(pr, commits, comments, resolve_coauthors):
     return problems
 
 
-def merge_candidate(repo, pr_path):
-    # GitHub regenerates the test merge commit asynchronously after a push.
-    for _ in range(10):
-        pr = api(pr_path)
-        if pr["state"] != "open" or pr["base"]["ref"] != "main":
-            return None, None
-        sha = pr["merge_commit_sha"]
-        if pr["mergeable"] is False:
-            return None, None
-        if pr["mergeable"] and sha:
-            parents = api(f"repos/{repo}/git/commits/{sha}")["parents"]
-            # The pull request's base SHA can still describe the original base.
-            base_sha = api(f"repos/{repo}/git/ref/heads/main")["object"]["sha"]
-            if [parent["sha"] for parent in parents] == [base_sha, pr["head"]["sha"]]:
-                return pr, sha
-        time.sleep(2)
-    raise ValueError("GitHub did not return a current test merge commit")
+def targets_main(pr):
+    return pr["state"] == "open" and pr["base"]["ref"] == "main"
 
 
 def publish(repo, sha, state, description):
@@ -169,9 +153,9 @@ def publish(repo, sha, state, description):
 def run(repo, number):
     pr_path = f"repos/{repo}/pulls/{number}"
     comments_path = f"repos/{repo}/issues/{number}/comments?per_page=100"
-    pr, sha = merge_candidate(repo, pr_path)
-    if not sha:
-        print("No merge candidate for an open pull request targeting main.")
+    pr = api(pr_path)
+    if not targets_main(pr):
+        print("The pull request is closed or targets a branch other than main.")
         return 0
     head_sha = pr["head"]["sha"]
     publish(repo, head_sha, "pending", "Checking the contribution licence.")
@@ -183,9 +167,9 @@ def run(repo, number):
             open_pulls = pages(f"repos/{repo}/pulls?state=open&base=main&per_page=100")
             if [entry["number"] for entry in open_pulls if entry["head"]["sha"] == head_sha] != [number]:
                 problems.append("Use a unique head commit for this pull request.")
-            current, current_sha = merge_candidate(repo, pr_path)
-            if current_sha != sha or current["head"]["sha"] != pr["head"]["sha"]:
-                problems.append("The merge candidate changed during the check.")
+            current = api(pr_path)
+            if not targets_main(current) or current["head"]["sha"] != head_sha:
+                problems.append("The pull request changed during the check.")
             if acceptance_logins(comments) != acceptance_logins(pages(comments_path)):
                 problems.append("The CLA declarations changed during the check.")
         if problems:

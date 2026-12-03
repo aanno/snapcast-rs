@@ -187,24 +187,27 @@ class ContributionLicenceTests(unittest.TestCase):
         self.assertTrue(check(pr("bob", [c]), [c], [acceptance("alice")]))
         self.assertEqual(check(pr("bob", [c]), [c], [acceptance("alice"), acceptance("bob")]), [])
 
-    def test_merge_candidate_uses_the_live_base_branch(self):
-        pull = {
-            "state": "open",
-            "base": {"ref": "main", "sha": "original-base"},
-            "head": {"sha": "head"},
-            "merge_commit_sha": "test-merge",
-            "mergeable": True,
-        }
+    def test_status_uses_current_head_without_waiting_for_a_test_merge(self):
+        c = commit("alice", trailers="Signed-off-by: alice <alice@example.org>")
+        pull = pr("alice", [c])
+        pull["number"] = 1
+        pull["state"] = "open"
+        pull["base"]["ref"] = "main"
+        pull["merge_commit_sha"] = None
+        published = []
         responses = {
-            "repos/owner/repo/pulls/1": pull,
-            "repos/owner/repo/git/commits/test-merge": {
-                "parents": [{"sha": "live-base"}, {"sha": "head"}],
-            },
-            "repos/owner/repo/git/ref/heads/main": {"object": {"sha": "live-base"}},
+            "repos/owner/repo/pulls/1/commits?per_page=100": [c],
+            "repos/owner/repo/pulls?state=open&base=main&per_page=100": [pull],
+            "repos/owner/repo/issues/1/comments?per_page=100": [acceptance("alice")],
         }
-        candidate = CHECKER["merge_candidate"]
-        with patch.dict(candidate.__globals__, {"api": responses.__getitem__}):
-            self.assertEqual(candidate("owner/repo", "repos/owner/repo/pulls/1"), (pull, "test-merge"))
+        run = CHECKER["run"]
+        with patch.dict(run.__globals__, {
+            "api": lambda _: pull,
+            "pages": responses.__getitem__,
+            "publish": lambda _, sha, state, description: published.append((sha, state)),
+        }):
+            self.assertEqual(run("owner/repo", 1), 0)
+        self.assertEqual(published, [(c["sha"], "pending"), (c["sha"], "success")])
 
     def test_description_version_does_not_count_as_acceptance(self) -> None:
         c = commit("alice", trailers="Signed-off-by: alice <alice@example.org>")
