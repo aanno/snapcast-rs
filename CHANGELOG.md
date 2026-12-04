@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.18.2](https://github.com/metaneutrons/snapcast-rs/compare/v0.18.1...v0.18.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **ci:** publish the required CLA status on the PR head ([f921818](https://github.com/metaneutrons/snapcast-rs/commit/f921818ebc45842737a5c2be29867ccbfeb46d39))
+* **ci:** verify CLA declarations independently of test merge refs ([29f178e](https://github.com/metaneutrons/snapcast-rs/commit/29f178e67012f26c0b2be4a23df7d8e291295774))
+* **client:** make TcpConnection::recv cancel-safe ([#91](https://github.com/metaneutrons/snapcast-rs/issues/91)) ([324ca04](https://github.com/metaneutrons/snapcast-rs/commit/324ca047ce2303abe12b99b824eb098018ffac9f))
+
 ## [0.18.1](https://github.com/metaneutrons/snapcast-rs/compare/v0.18.0...v0.18.1) (2026-11-26)
 
 
