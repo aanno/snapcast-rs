@@ -101,6 +101,10 @@ let config = ClientConfig {
 // Create client — returns event receiver and audio output receiver
 let (mut client, events, mut audio_rx) = SnapClient::new(config);
 
+// Only using the decoded frames from audio_rx (no player reading client.stream)?
+// Then don't fill the stream: nothing would drain it.
+client.set_player_stream(false);
+
 // Run (blocks, reconnects on error)
 tokio::spawn(async move { client.run().await });
 

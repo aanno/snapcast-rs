@@ -217,7 +217,11 @@ pub struct SnapClient {
     /// Shared time provider — accessible by the binary for audio output.
     pub time_provider: std::sync::Arc<std::sync::Mutex<time_provider::TimeProvider>>,
     /// Shared stream — accessible by the binary for audio output.
+    ///
+    /// Filled only while the player stream is on (the default); see
+    /// [`SnapClient::set_player_stream`].
     pub stream: std::sync::Arc<std::sync::Mutex<stream::Stream>>,
+    player_stream: bool,
 }
 
 impl SnapClient {
@@ -245,6 +249,7 @@ impl SnapClient {
             audio_tx,
             time_provider,
             stream,
+            player_stream: true,
         };
         (client, event_rx, audio_rx)
     }
@@ -252,6 +257,18 @@ impl SnapClient {
     /// Get a cloneable command sender.
     pub fn command_sender(&self) -> mpsc::Sender<ClientCommand> {
         self.command_tx.clone()
+    }
+
+    /// Whether decoded audio is also queued into [`SnapClient::stream`], for a
+    /// player that pulls from it (like snapclient-rs's audio output). Default:
+    /// `true`. Takes effect at the next [`SnapClient::run`].
+    ///
+    /// Every decoded chunk is sent as an [`AudioFrame`] on the audio channel
+    /// either way. Set it to `false` if you only use those frames (e.g. you
+    /// schedule playback yourself): nothing drains the stream then, so it would
+    /// grow without bound.
+    pub fn set_player_stream(&mut self, enabled: bool) {
+        self.player_stream = enabled;
     }
 
     /// Run the client. Blocks until stopped or a fatal error occurs.
@@ -267,7 +284,8 @@ impl SnapClient {
             command_rx,
             self.audio_tx.clone(),
             std::sync::Arc::clone(&self.time_provider),
-            std::sync::Arc::clone(&self.stream),
+            self.player_stream
+                .then(|| std::sync::Arc::clone(&self.stream)),
         )?;
         ctrl.run().await
     }

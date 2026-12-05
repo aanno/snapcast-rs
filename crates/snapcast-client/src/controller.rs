@@ -41,13 +41,16 @@ pub struct Controller {
 
 impl Controller {
     /// Create a new controller with the given settings and event channels.
+    ///
+    /// `stream` is the player stream to fill with decoded chunks, or `None` if
+    /// only the audio channel is used.
     pub fn new(
         settings: crate::ClientConfig,
         event_tx: mpsc::Sender<ClientEvent>,
         command_rx: mpsc::Receiver<ClientCommand>,
         audio_tx: mpsc::Sender<crate::AudioFrame>,
         time_provider: Arc<Mutex<TimeProvider>>,
-        stream: Arc<Mutex<Stream>>,
+        stream: Option<Arc<Mutex<Stream>>>,
     ) -> Result<Self> {
         let connection = SnapConnection::new(&settings.scheme, &settings.host, settings.port)?;
 
@@ -55,7 +58,7 @@ impl Controller {
             connection,
             settings,
             time_provider,
-            stream: Some(stream),
+            stream,
             decoder: None,
             sample_format: SampleFormat::default(),
             sample_encoding: SampleEncoding::PcmInt,
@@ -463,7 +466,7 @@ mod tests {
             cmd_rx,
             audio_tx,
             time_provider,
-            Arc::clone(&stream),
+            Some(Arc::clone(&stream)),
         )
         .unwrap();
         (ctrl, event_rx, audio_rx, stream)
@@ -601,6 +604,75 @@ mod tests {
         assert!(ctrl.init_audio_pipeline(&header).is_err());
     }
 
+    /// Feeds a PCM codec header and one 4-frame wire chunk through a controller,
+    /// with or without a player stream; returns (audio frames sent, chunks in
+    /// the stream).
+    fn decode_one_chunk(player_stream: bool) -> (usize, usize) {
+        let (event_tx, _event_rx) = mpsc::channel(8);
+        let (_cmd_tx, cmd_rx) = mpsc::channel(8);
+        let (audio_tx, mut audio_rx) = mpsc::channel(8);
+        let time_provider = Arc::new(Mutex::new(TimeProvider::new()));
+        let stream = Arc::new(Mutex::new(Stream::new(SampleFormat::new(48000, 16, 2))));
+        let cfg = crate::ClientConfig {
+            scheme: snapcast_proto::SCHEME_TCP.into(),
+            host: "example.invalid".into(),
+            ..Default::default()
+        };
+        let mut ctrl = Controller::new(
+            cfg,
+            event_tx,
+            cmd_rx,
+            audio_tx,
+            time_provider,
+            player_stream.then(|| Arc::clone(&stream)),
+        )
+        .unwrap();
+        // Minimal 44-byte WAV header for 48000:16:2.
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&0u32.to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&2u16.to_le_bytes());
+        wav.extend_from_slice(&48000u32.to_le_bytes());
+        wav.extend_from_slice(&192000u32.to_le_bytes());
+        wav.extend_from_slice(&4u16.to_le_bytes());
+        wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&0u32.to_le_bytes());
+        ctrl.init_audio_pipeline(&CodecHeader {
+            codec: "pcm".into(),
+            payload: wav,
+        })
+        .unwrap();
+        ctrl.handle_message(TypedMessage {
+            base: base(MessageType::WireChunk),
+            payload: MessagePayload::WireChunk(WireChunk {
+                timestamp: Timeval { sec: 1, usec: 0 },
+                payload: vec![0u8; 16],
+            }),
+        })
+        .unwrap();
+        let frames = std::iter::from_fn(|| audio_rx.try_recv().ok()).count();
+        let chunks = stream.lock().unwrap().chunk_count();
+        (frames, chunks)
+    }
+
+    #[test]
+    fn player_stream_is_filled_when_given() {
+        assert_eq!(decode_one_chunk(true), (1, 1));
+    }
+
+    #[test]
+    fn without_player_stream_only_audio_frames_are_sent() {
+        assert_eq!(
+            decode_one_chunk(false),
+            (1, 0),
+            "audio frame yes, stream no"
+        );
+    }
+
     // ---- session ----
 
     #[tokio::test]
@@ -616,7 +688,7 @@ mod tests {
             ..Default::default()
         };
         let mut ctrl =
-            Controller::new(cfg, event_tx, cmd_rx, audio_tx, time_provider, stream).unwrap();
+            Controller::new(cfg, event_tx, cmd_rx, audio_tx, time_provider, Some(stream)).unwrap();
         assert!(ctrl.session().await.is_err());
     }
 }

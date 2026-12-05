@@ -93,3 +93,53 @@ async fn audio_round_trip() {
 
     // The audio went through: server encoded f32lz4 → wire → client decoded
 }
+
+#[tokio::test]
+async fn audio_frames_without_player_stream_leave_the_stream_empty() {
+    let server = start_server().await;
+    let config = snapcast_client::ClientConfig {
+        host: "127.0.0.1".into(),
+        port: server.port,
+        ..snapcast_client::ClientConfig::default()
+    };
+    let (mut client, mut events, mut audio_rx) = snapcast_client::SnapClient::new(config);
+    client.set_player_stream(false);
+    let stream = std::sync::Arc::clone(&client.stream);
+    tokio::spawn(async move {
+        client.run().await.ok();
+    });
+
+    expect_event(&mut events, 10_000, |e| match e {
+        ClientEvent::TimeSyncComplete { .. } => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let samples: Vec<f32> = vec![0.25; 960];
+    let mut ts = 1_000_000_000;
+    for _ in 0..20 {
+        server
+            .audio_tx
+            .send(snapcast_server::AudioFrame {
+                data: snapcast_server::AudioData::F32(samples.clone()),
+                timestamp_usec: ts,
+            })
+            .await
+            .unwrap();
+        ts += 10_000;
+    }
+
+    // The audio frames arrive as usual ...
+    let mut total_samples = 0;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+    while total_samples < 9600 {
+        let frame = tokio::time::timeout_at(deadline, audio_rx.recv())
+            .await
+            .expect("Timed out waiting for audio frame")
+            .expect("Audio channel closed");
+        total_samples += frame.samples.len();
+    }
+
+    // ... but nothing was queued for a player.
+    assert_eq!(stream.lock().unwrap().chunk_count(), 0);
+}
