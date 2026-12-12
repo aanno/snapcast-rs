@@ -1,4 +1,4 @@
-# Beitragslizenz (Version 2)
+# Beitragslizenz (Version 3)
 
 Diese Beitragslizenz gilt für Material, das Du bewusst zur Aufnahme in
 **snapcast-rs** einreichst. Sie gilt für einen Beitrag erst, nachdem diese
@@ -35,13 +35,13 @@ Rechte beschränkt, die Du rechtlich einräumen kannst. Sie erfasst keine Rechte
 an Material Dritter, Marken, Patenten oder vertraulichen Informationen, die Du
 nicht kontrollierst.
 
-## 3. Verhältnis zur GPL des Projekts und zu Version 1
+## 3. Verhältnis zur Projektlizenz und zu früheren Einräumungen
 
 Das Projekt als Ganzes wird weiterhin unter **GPL-3.0-only** verbreitet. Ein
 nach dieser Fassung angenommener Beitrag ist jedermann unter Apache-2.0
 lizenziert und wird als Teil des Projekts außerdem unter GPL-3.0-only verbreitet.
 Dadurch wird das Gesamtprojekt nicht unter Apache-2.0 umgestellt, werden keine
-GPL-Pflichten für Projektverbreitungen beseitigt und keine Rechte an den Werken
+Pflichten aus der Projektlizenz für Projektverbreitungen beseitigt und keine Rechte an den Werken
 anderer Contributors eingeräumt.
 
 Wer einen Beitrag unter Apache-2.0 weiterverbreitet, muss diese Lizenz
@@ -52,11 +52,10 @@ Inhalte einer NOTICE-Datei beizubehalten. Für eine proprietäre Verbreitung
 von anderem Projektmaterial ist weiterhin die Erlaubnis der jeweiligen
 Rechteinhaber erforderlich.
 
-Frühere Einräumungen, einschließlich solcher nach
-[Version 1](LICENSES/CONTRIBUTION-LICENSE-v1.de.md), gelten zu ihren bisherigen
-Bedingungen fort. Jede neue Fassung gilt nur für Beiträge, die nach ihrer
-Veröffentlichung angenommen werden. Eine zusätzliche Rechtseinräumung für
-einen früheren Beitrag bedarf einer gesonderten Annahme.
+Frühere Einräumungen gelten zu ihren bisherigen Bedingungen fort. Frühere
+Beiträge werden zusätzlich unter Apache-2.0 lizenziert, sobald der
+Rechteinhaber die historische Einräumung ausdrücklich erklärt und die Beiträge
+nach Abschnitt 9 durch Commit-Links bezeichnet. Die früheren Fassungen sind als [v1](LICENSES/CONTRIBUTION-LICENSE-v1.de.md) und [v2](LICENSES/CONTRIBUTION-LICENSE-v2.de.md) verfügbar.
 
 ## 4. Deutsches Urheberrecht und Urheberpersönlichkeitsrechte
 
@@ -138,9 +137,14 @@ im gesetzlich zulässigen Umfang.
 Ein menschlicher Contributor nimmt diese Fassung erst an, nachdem sie im
 Repository veröffentlicht wurde, indem er einen nicht nachträglich bearbeiteten
 Top-Level-Kommentar im Pull Request vom eigenen authentifizierten GitHub-Konto
-veröffentlicht. Der Kommentar muss genau lauten:
-
-    I accept CONTRIBUTION-LICENSE v2 and license my contribution to this pull request under Apache-2.0.
+veröffentlicht. Die Erklärung in der Zusammenfassung der CLA-Prüfung
+erfasst den aktuellen Pull Request. Bei bereits erfassten früheren Beiträgen
+enthält die erste Erklärung zusätzlich die ausdrückliche Rechtseinräumung für
+die aufgeführten Commits. In späteren Pull Requests kann der Contributor für
+dieselbe Liste auf diese Erklärung verweisen. Für jeden neuen Pull Request ist
+eine eigene Erklärung erforderlich. Die Rechtseinräumung gilt für die in der
+Erklärung genannten Beiträge und für Rechte, die der Contributor hält oder
+einräumen darf.
 
 Der Autor des Pull Requests, jeder Commit-Autor und jeder genannte Co-Autor
 muss einen eigenen Annahmekommentar veröffentlichen. Das kommentierende Konto
