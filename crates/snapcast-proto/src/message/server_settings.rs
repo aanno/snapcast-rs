@@ -10,8 +10,12 @@ use crate::message::base::ProtoError;
 use crate::message::wire;
 
 /// Server settings JSON payload.
+///
+/// Missing fields take the C++ client's defaults (`server_settings.hpp`: buffer 0,
+/// latency 0, volume 100, not muted). Servers that send only some of them, such as
+/// MPD's built-in Snapcast server (`{"bufferMs": 1000}`), are accepted.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct ServerSettings {
     /// Buffer size in milliseconds.
     pub buffer_ms: i32,
@@ -21,6 +25,17 @@ pub struct ServerSettings {
     pub volume: u16,
     /// Whether the client is muted.
     pub muted: bool,
+}
+
+impl Default for ServerSettings {
+    fn default() -> Self {
+        Self {
+            buffer_ms: 0,
+            latency: 0,
+            volume: 100,
+            muted: false,
+        }
+    }
 }
 
 impl ServerSettings {
@@ -64,6 +79,22 @@ mod tests {
         let json = r#"{"bufferMs":1000,"latency":0,"muted":false,"volume":100}"#;
         let ss: ServerSettings = serde_json::from_str(json).unwrap();
         assert_eq!(ss.buffer_ms, 1000);
+        assert_eq!(ss.volume, 100);
+        assert!(!ss.muted);
+    }
+
+    #[test]
+    fn missing_fields_take_cpp_defaults() {
+        // MPD's snapcast output sends only the buffer.
+        let ss: ServerSettings = serde_json::from_str(r#"{"bufferMs": 1000}"#).unwrap();
+        assert_eq!(
+            ss,
+            ServerSettings {
+                buffer_ms: 1000,
+                ..ServerSettings::default()
+            }
+        );
+        let ss: ServerSettings = serde_json::from_str("{}").unwrap();
         assert_eq!(ss.volume, 100);
         assert!(!ss.muted);
     }
