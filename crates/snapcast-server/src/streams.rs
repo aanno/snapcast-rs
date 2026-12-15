@@ -13,7 +13,8 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 
 use crate::session::SessionServer;
 use crate::state::{ServerState, StreamInfo};
-use crate::{AudioFrame, StreamConfig, WireChunkData, encoder};
+use crate::stream_status::StatusReporter;
+use crate::{AudioFrame, ServerEvent, StreamConfig, WireChunkData, encoder};
 
 /// Creates encoders and starts and stops the encode threads of the streams.
 ///
@@ -30,6 +31,8 @@ pub(crate) struct StreamStarter {
     chunk_tx: broadcast::Sender<WireChunkData>,
     /// Running streams: dropping or firing the sender stops the encode thread.
     running: Arc<Mutex<HashMap<String, oneshot::Sender<()>>>>,
+    /// The server's events (a stream's status changes).
+    event_tx: mpsc::Sender<ServerEvent>,
 }
 
 impl StreamStarter {
@@ -39,6 +42,7 @@ impl StreamStarter {
         sample_format: SampleFormat,
         #[cfg(feature = "encryption")] encryption_psk: Option<String>,
         chunk_tx: broadcast::Sender<WireChunkData>,
+        event_tx: mpsc::Sender<ServerEvent>,
     ) -> Self {
         Self {
             codec,
@@ -47,6 +51,7 @@ impl StreamStarter {
             encryption_psk,
             chunk_tx,
             running: Arc::default(),
+            event_tx,
         }
     }
 
@@ -87,7 +92,7 @@ impl StreamStarter {
         enc: Box<dyn encoder::Encoder>,
         format: SampleFormat,
         rx: mpsc::Receiver<AudioFrame>,
-        state: &tokio::sync::Mutex<ServerState>,
+        state: &Arc<tokio::sync::Mutex<ServerState>>,
         session: &SessionServer,
     ) {
         {
@@ -116,8 +121,12 @@ impl StreamStarter {
             stop_rx,
             enc,
             self.chunk_tx.clone(),
-            format.rate(),
-            format.channels(),
+            format,
+            StatusReporter {
+                stream_id: name.to_string(),
+                state: Arc::clone(state),
+                event_tx: self.event_tx.clone(),
+            },
         );
     }
 

@@ -196,6 +196,7 @@ pub(crate) mod session;
 pub mod state;
 pub use state::ServerState;
 pub mod status;
+pub(crate) mod stream_status;
 pub(crate) mod streams;
 pub mod time;
 
@@ -554,21 +555,22 @@ pub struct SnapServer {
 /// The thread runs in the caller's tracing context (dispatcher and current
 /// span). A new thread starts without one, so an embedder's scoped subscriber
 /// or span would otherwise miss the encoder's events.
+#[allow(clippy::too_many_arguments)]
 fn spawn_stream_encoder(
     stream_id: String,
     rx: mpsc::Receiver<AudioFrame>,
     stop: tokio::sync::oneshot::Receiver<()>,
     enc: Box<dyn encoder::Encoder>,
     chunk_tx: broadcast::Sender<WireChunkData>,
-    sample_rate: u32,
-    channels: u16,
+    format: SampleFormat,
+    status: stream_status::StatusReporter,
 ) {
     let dispatch = tracing::dispatcher::get_default(Clone::clone);
     let span = tracing::Span::current();
     std::thread::spawn(move || {
         tracing::dispatcher::with_default(&dispatch, || {
             span.in_scope(|| {
-                run_stream_encoder(stream_id, rx, stop, enc, chunk_tx, sample_rate, channels);
+                run_stream_encoder(stream_id, rx, stop, enc, chunk_tx, format, status);
             });
         });
     });
@@ -577,16 +579,19 @@ fn spawn_stream_encoder(
 /// The encode loop of [`spawn_stream_encoder`], on its own current-thread runtime.
 ///
 /// Ends when all senders of `rx` are dropped, or when `stop` fires or is
-/// dropped (the stream was removed, or the server stopped).
+/// dropped (the stream was removed, or the server stopped). It also tracks the
+/// stream's status ([`stream_status`]): `playing` while audio that isn't silent
+/// comes, `idle` after the threshold of silence or of no audio.
 fn run_stream_encoder(
     stream_id: String,
     mut rx: mpsc::Receiver<AudioFrame>,
     mut stop: tokio::sync::oneshot::Receiver<()>,
     mut enc: Box<dyn encoder::Encoder>,
     chunk_tx: broadcast::Sender<WireChunkData>,
-    sample_rate: u32,
-    channels: u16,
+    format: SampleFormat,
+    status: stream_status::StatusReporter,
 ) {
+    let (sample_rate, channels) = (format.rate(), format.channels());
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_time()
         .build()
@@ -595,14 +600,39 @@ fn run_stream_encoder(
     tracing::debug!(stream = %stream_id, codec = enc.name(), "Stream encoder started");
     rt.block_on(async {
         let mut next_tick: Option<tokio::time::Instant> = None;
+        let mut tracker = stream_status::StatusTracker::new();
         loop {
+            // Without audio, the stream turns idle once its last audio has
+            // played out (server time) plus the threshold.
+            let idle_in = tracker
+                .deadline_usec()
+                .map(|at| std::time::Duration::from_micros((at - time::now_usec()).max(0) as u64));
             let frame = tokio::select! {
                 frame = rx.recv() => match frame {
                     Some(frame) => frame,
                     None => break,
                 },
                 _ = &mut stop => break,
+                () = tokio::time::sleep(idle_in.unwrap_or_default()), if idle_in.is_some() => {
+                    if let Some(changed) = tracker.on_deadline() {
+                        status.report(changed).await;
+                    }
+                    continue;
+                }
             };
+            let changed = tracker.on_frame(
+                stream_status::is_silent(&frame.data),
+                frame.timestamp_usec,
+                stream_status::duration_usec(
+                    &frame.data,
+                    sample_rate,
+                    channels,
+                    format.frame_size(),
+                ),
+            );
+            if let Some(changed) = changed {
+                status.report(changed).await;
+            }
             // Pace F32 sources to realtime (pipe sources pace naturally via blocking read)
             if let AudioData::F32(ref samples) = frame.data {
                 let num_frames = samples.len() / channels.max(1) as usize;
@@ -640,6 +670,10 @@ fn run_stream_encoder(
                 }
                 _ => {} // encoder buffering
             }
+        }
+        // The sender is gone (or the stream removed): no more audio.
+        if let Some(changed) = tracker.on_deadline() {
+            status.report(changed).await;
         }
     });
     tracing::debug!(stream = %stream_id, "Stream encoder stopped");
@@ -741,6 +775,7 @@ impl SnapServer {
             #[cfg(feature = "encryption")]
             self.config.encryption_psk.clone(),
             self.chunk_tx.clone(),
+            self.event_tx.clone(),
         );
         // Create default encoder first, so an invalid codec fails before anything runs.
         let mut default_enc = Some(starter.create_encoder(&StreamConfig::default())?);

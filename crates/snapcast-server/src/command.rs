@@ -297,7 +297,7 @@ mod tests {
             Dispatcher {
                 shared_state,
                 session_srv,
-                event_tx,
+                event_tx: event_tx.clone(),
                 buffer_ms: 1000,
                 streams: StreamStarter::new(
                     "pcm".into(),
@@ -305,6 +305,7 @@ mod tests {
                     #[cfg(feature = "encryption")]
                     None,
                     tokio::sync::broadcast::channel(16).0,
+                    event_tx.clone(),
                 ),
             },
             event_rx,
@@ -600,6 +601,55 @@ mod tests {
                 .iter()
                 .any(|e| matches!(e, ServerEvent::ServerUpdated))
         );
+    }
+
+    /// The next `StreamStatus` event within 2 s.
+    async fn next_status(rx: &mut mpsc::Receiver<ServerEvent>) -> String {
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            match tokio::time::timeout_at(deadline, rx.recv()).await {
+                Ok(Some(ServerEvent::StreamStatus { stream_id, status })) => {
+                    assert_eq!(stream_id, "zone2");
+                    return status;
+                }
+                Ok(Some(_)) => {}
+                other => panic!("no stream status: {other:?}"),
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_fed_stream_plays_and_turns_idle_when_the_audio_stops() {
+        let (d, mut rx) = dispatcher_with(ServerState::default());
+        let audio = add_audio_stream(&d, "zone2", StreamConfig::default())
+            .await
+            .unwrap();
+        let status = |d: &Dispatcher| {
+            let state = d.shared_state.clone();
+            async move {
+                state
+                    .lock()
+                    .await
+                    .streams
+                    .iter()
+                    .find(|st| st.id == "zone2")
+                    .map(|st| st.status.clone())
+            }
+        };
+        assert_eq!(status(&d).await.as_deref(), Some("idle"));
+
+        // 20 ms of a non-silent signal (48 kHz, 16 bit, stereo), due now.
+        let frame = AudioFrame {
+            data: crate::AudioData::Pcm([1u8, 0].repeat(2 * 960)),
+            timestamp_usec: crate::time::now_usec(),
+        };
+        audio.send(frame).await.unwrap();
+        assert_eq!(next_status(&mut rx).await, "playing");
+        assert_eq!(status(&d).await.as_deref(), Some("playing"));
+
+        // Nothing more: idle once it played out, plus 100 ms.
+        assert_eq!(next_status(&mut rx).await, "idle");
+        assert_eq!(status(&d).await.as_deref(), Some("idle"));
     }
 
     #[tokio::test]
