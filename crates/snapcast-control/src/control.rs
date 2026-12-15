@@ -117,6 +117,23 @@ pub trait SnapControl: Send + Sync {
         params: Value,
     ) -> impl Future<Output = Result<(), ControlError>> + Send;
 
+    /// Forward a player property (`loopStatus`, `shuffle`, `volume`, `mute`,
+    /// `rate`) to a stream's owner. The default rejects it, for implementations
+    /// written before this method.
+    fn stream_set_property(
+        &self,
+        stream_id: &str,
+        property: &str,
+        value: Value,
+    ) -> impl Future<Output = Result<(), ControlError>> + Send {
+        let _ = (stream_id, property, value);
+        async {
+            Err(ControlError::Rejected(
+                "setting stream properties is not supported".into(),
+            ))
+        }
+    }
+
     /// Ask the application to add a stream from a source URI; returns the new
     /// stream's ID.
     fn add_stream(&self, uri: &str) -> impl Future<Output = Result<String, ControlError>> + Send;
@@ -229,6 +246,24 @@ impl SnapControl for mpsc::Sender<ServerCommand> {
                 stream_id,
                 command,
                 params,
+            },
+        )
+        .await
+    }
+
+    async fn stream_set_property(
+        &self,
+        stream_id: &str,
+        property: &str,
+        value: Value,
+    ) -> Result<(), ControlError> {
+        let (stream_id, property) = (stream_id.to_string(), property.to_string());
+        send(
+            self,
+            ServerCommand::StreamSetProperty {
+                stream_id,
+                property,
+                value,
             },
         )
         .await

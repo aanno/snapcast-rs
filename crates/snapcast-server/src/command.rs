@@ -257,6 +257,19 @@ impl Dispatcher {
                     params,
                 });
             }
+            ServerCommand::StreamSetProperty {
+                stream_id,
+                property,
+                value,
+            } => {
+                tracing::debug!(stream_id, property, %value, "Stream property forwarded");
+                // Forward to the embedder, which owns the stream's player.
+                let _ = self.event_tx.try_send(ServerEvent::StreamSetProperty {
+                    stream_id,
+                    property,
+                    value,
+                });
+            }
             ServerCommand::GetStatus { response_tx } => {
                 let s = self.shared_state.lock().await;
                 let _ = response_tx.send(s.to_status());
@@ -601,6 +614,22 @@ mod tests {
                 .iter()
                 .any(|e| matches!(e, ServerEvent::ServerUpdated))
         );
+    }
+
+    #[tokio::test]
+    async fn stream_set_property_is_forwarded_as_event() {
+        let (d, mut rx) = dispatcher_with(ServerState::default());
+        d.dispatch(ServerCommand::StreamSetProperty {
+            stream_id: "default".into(),
+            property: "shuffle".into(),
+            value: serde_json::json!(true),
+        })
+        .await;
+        assert!(drain(&mut rx).iter().any(|e| matches!(
+            e,
+            ServerEvent::StreamSetProperty { property, value, .. }
+                if property == "shuffle" && *value == serde_json::json!(true)
+        )));
     }
 
     /// The next `StreamStatus` event within 2 s.

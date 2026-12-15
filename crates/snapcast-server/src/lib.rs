@@ -312,6 +312,20 @@ pub enum ServerEvent {
         /// Optional parameters.
         params: serde_json::Value,
     },
+    /// A controller set a player property of a stream (JSON-RPC
+    /// `Stream.SetProperty`: `loopStatus`, `shuffle`, `volume`, `mute`, `rate`).
+    ///
+    /// Forwarded to the embedder, which owns the stream's player (as the C++
+    /// server forwards it to the stream's control script). The embedder applies
+    /// it and reports the new state with the stream's properties.
+    StreamSetProperty {
+        /// Stream ID.
+        stream_id: String,
+        /// Property name.
+        property: String,
+        /// New value (validated for the known properties).
+        value: serde_json::Value,
+    },
     /// Custom binary protocol message from a streaming client.
     #[cfg(feature = "custom-protocol")]
     CustomMessage {
@@ -453,6 +467,16 @@ pub enum ServerCommand {
         command: String,
         /// Optional command parameter (e.g. seek position).
         params: serde_json::Value,
+    },
+    /// Forward a player property to a stream's owner (`loopStatus`, `shuffle`,
+    /// `volume`, `mute`, `rate`); see [`ServerEvent::StreamSetProperty`].
+    StreamSetProperty {
+        /// Stream ID.
+        stream_id: String,
+        /// Property name.
+        property: String,
+        /// New value.
+        value: serde_json::Value,
     },
     /// Get full server status.
     GetStatus {

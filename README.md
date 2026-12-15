@@ -243,7 +243,9 @@ match event {
     ServerEvent::ClientNameChanged { client_id, name } => {}
     ServerEvent::GroupStreamChanged { group_id, stream_id } => {}
     ServerEvent::GroupMuteChanged { group_id, muted } => {}
-    ServerEvent::StreamStatus { stream_id, status } => {}
+    ServerEvent::StreamStatus { stream_id, status } => {} // "playing" or "idle"
+    ServerEvent::StreamControl { stream_id, command, params } => {} // Stream.Control: your player
+    ServerEvent::StreamSetProperty { stream_id, property, value } => {} // Stream.SetProperty: your player
     ServerEvent::StateChanged(state) => { /* persist `state` if you want durability */ }
     _ => {} // ServerEvent is #[non_exhaustive]
 }

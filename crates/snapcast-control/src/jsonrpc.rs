@@ -173,6 +173,26 @@ pub(crate) async fn handle_request<C: SnapControl>(
         }
 
         // --- Stream ---
+        "Stream.SetProperty" if params.get("property").is_some() => {
+            // The specified form (C++ control API): one player property, for the
+            // stream's owner to apply.
+            let stream_id = require_str!(params, "id", id);
+            let property = require_str!(params, "property", id);
+            let value = params["value"].clone();
+            if let Err(message) = check_player_property(property, &value) {
+                return err(id, INVALID_PARAMS, &message);
+            }
+            match control
+                .stream_set_property(stream_id, property, value)
+                .await
+            {
+                Ok(()) => ok(id, json!("ok")),
+                Err(ControlError::Rejected(e)) => err(id, INVALID_PARAMS, &e),
+                Err(_) => err(id, INVALID_PARAMS, "command failed"),
+            }
+        }
+        // The earlier form of this library, `{"id", "properties": {...}}`: it
+        // replaces the stream's metadata (kept for compatibility).
         "Stream.SetProperty" => {
             let stream_id = require_str!(params, "id", id);
             let metadata = params["properties"]
@@ -267,6 +287,29 @@ fn err(id: &Value, code: i64, msg: &str) -> RpcResult {
     RpcResult::Response {
         response: json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": msg}}),
         notification: None,
+    }
+}
+
+/// Checks a `Stream.SetProperty` value as the C++ server does.
+fn check_player_property(property: &str, value: &Value) -> Result<(), String> {
+    let valid = match property {
+        "loopStatus" => matches!(value.as_str(), Some("none" | "track" | "playlist")),
+        "shuffle" | "mute" => value.is_boolean(),
+        "volume" => value.is_i64() || value.is_u64(),
+        "rate" => value.is_number(),
+        _ => return Err(format!("Property '{property}' not supported")),
+    };
+    if valid {
+        Ok(())
+    } else {
+        Err(match property {
+            "loopStatus" => {
+                "Value for loopStatus must be one of 'none', 'track', 'playlist'".into()
+            }
+            "shuffle" | "mute" => format!("Value for {property} must be bool"),
+            "volume" => "Value for volume must be an int".into(),
+            _ => "Value for rate must be float".into(),
+        })
     }
 }
 
@@ -785,6 +828,64 @@ mod tests {
         let n = notification.expect("notification present");
         assert_eq!(n["method"], "Stream.OnUpdate");
         assert_eq!(n["params"]["properties"]["artist"], "Test");
+    }
+
+    /// A server stand-in that hands every command to the test.
+    fn capturing_server() -> (
+        AuthConfig,
+        tokio::sync::mpsc::Sender<ServerCommand>,
+        tokio::sync::mpsc::Receiver<ServerCommand>,
+    ) {
+        let (cmd_tx, cmd_rx) = tokio::sync::mpsc::channel::<ServerCommand>(16);
+        (AuthConfig::default(), cmd_tx, cmd_rx)
+    }
+
+    #[tokio::test]
+    async fn stream_set_property_in_the_specified_form_goes_to_the_stream() {
+        let (auth_config, cmd_tx, mut cmd_rx) = capturing_server();
+        let req = json!({
+            "jsonrpc": "2.0", "id": 60,
+            "method": "Stream.SetProperty",
+            "params": {"id": "default", "property": "volume", "value": 42}
+        });
+        let (response, notification) = resp(handle_request(&req, &auth_config, &cmd_tx).await);
+        assert_eq!(response["result"], "ok");
+        assert!(notification.is_none(), "the owner reports the new state");
+        match cmd_rx.recv().await {
+            Some(ServerCommand::StreamSetProperty {
+                stream_id,
+                property,
+                value,
+            }) => {
+                assert_eq!(stream_id, "default");
+                assert_eq!(property, "volume");
+                assert_eq!(value, 42);
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn stream_set_property_checks_values_as_cpp_does() {
+        let (auth_config, cmd_tx, _cmd_rx) = capturing_server();
+        for (property, value, message) in [
+            (
+                "loopStatus",
+                json!("all"),
+                "Value for loopStatus must be one of 'none', 'track', 'playlist'",
+            ),
+            ("shuffle", json!(1), "Value for shuffle must be bool"),
+            ("volume", json!("50"), "Value for volume must be an int"),
+            ("speed", json!(1), "Property 'speed' not supported"),
+        ] {
+            let req = json!({
+                "jsonrpc": "2.0", "id": 61,
+                "method": "Stream.SetProperty",
+                "params": {"id": "default", "property": property, "value": value}
+            });
+            let (response, _) = resp(handle_request(&req, &auth_config, &cmd_tx).await);
+            assert_eq!(response["error"]["message"], message, "{property}");
+        }
     }
 
     #[tokio::test]
