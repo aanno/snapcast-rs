@@ -1,4 +1,4 @@
-# Contribution Licence (version 2)
+# Contribution Licence (version 3)
 
 This Contribution Licence governs material that you intentionally submit for
 inclusion in **snapcast-rs**. It applies to a contribution only after this
@@ -33,7 +33,7 @@ publish it. The grant is limited to rights you are legally able to grant. It
 does not grant rights in third-party material, trademarks, patents or
 confidential information that you do not control.
 
-## 3. Relationship with the project GPL and version 1
+## 3. Relationship with the project licence and earlier grants
 
 The project as a whole continues to be distributed under **GPL-3.0-only**. A
 contribution accepted under this version is licensed to everyone under
@@ -47,10 +47,10 @@ trademark and attribution notices and any applicable NOTICE file contents. A
 proprietary distribution of other project material still requires permission
 from its relevant rights holders.
 
-Earlier grants, including those under
-[version 1](LICENSES/CONTRIBUTION-LICENSE-v1.md), retain their terms. Each new
-version applies only to contributions accepted after its publication. Any
-additional grant for an earlier contribution requires separate acceptance.
+Earlier grants retain their terms. Historical material is additionally
+licensed under Apache-2.0 when the rights holder explicitly accepts the
+historical grant and identifies the earlier contributions by their commit
+links, as provided in section 9. Earlier published agreements are available as [v1](LICENSES/CONTRIBUTION-LICENSE-v1.md) and [v2](LICENSES/CONTRIBUTION-LICENSE-v2.md).
 
 ## 4. German copyright and author rights
 
@@ -126,10 +126,13 @@ applies only to the extent permitted by mandatory law.
 
 A human contributor accepts this version only after it has been published in
 the repository and by posting an unedited top-level pull request comment from
-that Contributor's own authenticated GitHub account. The comment body must be
-exactly:
-
-    I accept CONTRIBUTION-LICENSE v2 and license my contribution to this pull request under Apache-2.0.
+that Contributor's own authenticated GitHub account. The declaration in the CLA check summary
+covers the current pull request. For a contributor with identified historical
+contributions, the first declaration also includes the explicit historical
+grant and its commit list. A later pull request may link to the original
+declaration for the same historical list and must include a declaration for the
+new pull request. The grant applies only to the material identified by the
+declaration and to rights the Contributor owns or is authorised to license.
 
 The pull request author, each commit author and each named co-author must post
 their own acceptance. The GitHub account posting the comment must match

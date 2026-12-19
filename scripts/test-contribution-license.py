@@ -204,12 +204,13 @@ class ContributionLicenceTests(unittest.TestCase):
         with patch.dict(run.__globals__, {
             "api": lambda _: pull,
             "pages": responses.__getitem__,
+            "history_for": lambda _, accounts: {account: [] for account in accounts},
             "publish": lambda _, sha, state, description: published.append((sha, state)),
         }):
             self.assertEqual(run("owner/repo", 1), 0)
         self.assertEqual(published, [(c["sha"], "pending"), (c["sha"], "success")])
 
-    def test_v1_comment_does_not_accept_v2(self):
+    def test_obsolete_comment_does_not_accept_the_current_cla(self):
         c = commit("alice", trailers="Signed-off-by: alice <alice@example.org>")
         old = acceptance("alice")
         old["body"] = (
@@ -220,7 +221,7 @@ class ContributionLicenceTests(unittest.TestCase):
         self.assertTrue(check(pr("alice", [c]), [c], [old]))
         self.assertEqual(check(pr("alice", [c]), [c], [old, acceptance("alice")]), [])
 
-    def test_v2_status_cannot_reuse_a_v1_success(self):
+    def test_publish_uses_the_configured_status_context(self):
         publish = CHECKER["publish"]
         api_mock = Mock()
         with (
@@ -228,7 +229,87 @@ class ContributionLicenceTests(unittest.TestCase):
             patch.dict("os.environ", {"GITHUB_RUN_ID": "1"}),
         ):
             publish("owner/repo", "head", "success", "Verified")
-        self.assertIn("context=contribution-licence/v2", api_mock.call_args.args)
+        self.assertIn(f"context={CHECKER['CONTEXT']}", api_mock.call_args.args)
+
+
+    def test_returning_contributor_must_grant_the_exact_historical_list(self):
+        repo = "owner/repo"
+        history = {"alice": ["a" * 40, "b" * 40], "bob": []}
+        declaration = CHECKER["historical_declaration"](repo, history["alice"])
+        accept = CHECKER["accepted_with_history"]
+        self.assertEqual(accept([acceptance("alice"), acceptance("bob")], repo, 8, history), {"bob"})
+        wrong = dict(acceptance("alice"), body=declaration.replace("b" * 40, "c" * 40))
+        self.assertEqual(accept([wrong], repo, 8, history), set())
+        full = dict(acceptance("alice"), body=declaration)
+        self.assertEqual(accept([full], repo, 8, history), {"alice"})
+        self.assertEqual(accept([dict(full, user=user("bob"))], repo, 8, history), set())
+        self.assertEqual(accept([dict(full, updated_at="edited")], repo, 8, history), set())
+
+    def test_later_pr_can_link_the_original_grant_from_the_same_author(self):
+        repo = "owner/repo"
+        history = {"alice": ["a" * 40]}
+        original = dict(
+            acceptance("alice"),
+            body=CHECKER["historical_declaration"](repo, history["alice"]),
+            issue_url="https://api.github.com/repos/owner/repo/issues/7",
+        )
+        followup = dict(
+            acceptance("alice"),
+            body=DECLARATION + "\n\nPrevious historical grant: https://github.com/owner/repo/pull/7#issuecomment-42",
+        )
+        accept = CHECKER["accepted_with_history"]
+        responses = {
+            "repos/owner/repo/issues/comments/42": original,
+            "repos/owner/repo/issues/7": {"pull_request": {"url": "test"}},
+        }
+        with patch.dict(accept.__globals__, {"api": responses.__getitem__}):
+            self.assertEqual(accept([followup], repo, 8, history), {"alice"})
+            self.assertEqual(accept([followup], repo, 7, history), set())
+            original["user"] = user("someone-else")
+            self.assertEqual(accept([followup], repo, 8, history), set())
+
+    def test_historical_inventory_paginates_and_includes_coauthors(self):
+        def commit_node(sha, *accounts):
+            nodes = [{"user": user(account)} for account in accounts]
+            return {"oid": sha, "authors": {"nodes": nodes, "totalCount": len(nodes)}}
+
+        def page(nodes, has_next, cursor):
+            return {"data": {"repository": {"object": {"history": {
+                "nodes": nodes, "pageInfo": {"hasNextPage": has_next, "endCursor": cursor},
+            }}}}}
+
+        api = Mock(side_effect=[
+            page([commit_node("b", "someone-else", "alice")], True, "page-two"),
+            page([commit_node("a", "alice")], False, None),
+        ])
+        history_for = CHECKER["history_for"]
+        with patch.dict(history_for.__globals__, {"api": api}):
+            self.assertEqual(history_for("owner/repo", {"alice", "bob"}), {"alice": ["a", "b"], "bob": []})
+        self.assertIn("cursor=page-two", api.call_args.args)
+
+
+    def test_edit_or_deletion_of_original_grant_rechecks_only_linking_prs(self):
+        repo = "owner/repo"
+        original = CHECKER["historical_declaration"](repo, ["a" * 40])
+        proof = DECLARATION + "\n\nPrevious historical grant: https://github.com/owner/repo/pull/7#issuecomment-42"
+        lookup = CHECKER["linked_pull_requests"]
+        responses = {
+            "repos/owner/repo/pulls?state=open&base=main&per_page=100": [
+                {"number": 7}, {"number": 8}, {"number": 9}, {"number": 10},
+            ],
+            "repos/owner/repo/issues/8/comments?per_page=100": [dict(acceptance("alice"), body=proof)],
+            "repos/owner/repo/issues/9/comments?per_page=100": [acceptance("alice")],
+            "repos/owner/repo/issues/10/comments?per_page=100": [dict(acceptance("alice", edited=True), body=proof)],
+        }
+        edited = {
+            "action": "edited", "comment": {"id": 42, "body": "removed"},
+            "changes": {"body": {"from": original}},
+        }
+        deleted = {"action": "deleted", "comment": {"id": 42, "body": original}}
+        with patch.dict(lookup.__globals__, {"pages": responses.__getitem__}):
+            self.assertEqual(lookup(repo, 7, edited), [8])
+            self.assertEqual(lookup(repo, 7, deleted), [8])
+            self.assertEqual(lookup(repo, 7, dict(edited, action="created")), [])
 
 
 if __name__ == "__main__":
