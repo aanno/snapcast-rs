@@ -368,6 +368,9 @@ where
     let initial_stream_id;
     let initial_routing;
     let client_settings;
+    // The state after this client joined: it may be new, its info changed, and
+    // it is connected now. For the embedder to persist.
+    let joined_state;
     // Streams with a codec header are the ones that can play (lock 4 alone, see
     // the lock ordering on `SessionContext`).
     let playable: Vec<String> = ctx.codec_headers.lock().await.keys().cloned().collect();
@@ -392,6 +395,7 @@ where
                 group_muted: false,
             });
         initial_stream_id = initial_routing.stream_id.clone();
+        joined_state = s.clone();
     }
 
     let (routing_tx, routing_rx) = watch::channel(initial_routing);
@@ -406,6 +410,7 @@ where
             hello: hello.clone(),
         })
         .await;
+    let _ = event_tx.send(ServerEvent::StateChanged(joined_state)).await;
 
     // ServerSettings (refers_to must match Hello id for client's pending request)
     let ss_frame = serialize_msg(
@@ -455,15 +460,17 @@ where
     ctx.routing_senders.lock().await.remove(&client_id);
     #[cfg(feature = "custom-protocol")]
     ctx.custom_senders.lock().await.remove(&client_id);
-    {
+    let left_state = {
         let mut s = ctx.shared_state.lock().await;
         if let Some(c) = s.clients.get_mut(&client_id) {
             c.connected = false;
         }
-    }
+        s.clone()
+    };
     let _ = event_tx
         .send(ServerEvent::ClientDisconnected { id: client_id })
         .await;
+    let _ = event_tx.send(ServerEvent::StateChanged(left_state)).await;
 
     result
 }

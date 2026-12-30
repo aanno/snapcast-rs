@@ -221,6 +221,9 @@ pub struct ClientSettingsUpdate {
 pub enum ServerEvent {
     /// Server state changed and should be persisted by the embedder.
     ///
+    /// Emitted after every command that changes the state, and after a client
+    /// connects (it may be new, with a new group) or disconnects, following its
+    /// [`ServerEvent::ClientConnected`] / [`ServerEvent::ClientDisconnected`].
     /// Carries a snapshot taken right after the mutation. The library performs
     /// no persistence itself; an embedder that wants durability should debounce
     /// these and write the latest snapshot off the event loop.
