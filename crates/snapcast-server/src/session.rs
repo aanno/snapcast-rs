@@ -62,7 +62,9 @@ pub struct StreamCodecInfo {
 /// - Routing updates: `shared_state` → `routing_senders`
 /// - Settings push: `settings_senders` only
 /// - Codec lookup: `codec_headers` only
-/// - Client registration: `shared_state`, then separately `routing_senders`
+/// - Client registration: `shared_state` → `routing_senders` (the routing
+///   sender is registered under the state lock, so that no routing change
+///   between the initial routing and the registration is lost)
 struct SessionContext {
     buffer_ms: i32,
     auth: Option<Arc<dyn crate::auth::AuthValidator>>,
@@ -367,6 +369,7 @@ where
     // Register in state + build initial routing
     let initial_stream_id;
     let initial_routing;
+    let routing_rx;
     let client_settings;
     // The state after this client joined: it may be new, its info changed, and
     // it is connected now. For the embedder to persist.
@@ -396,13 +399,15 @@ where
             });
         initial_stream_id = initial_routing.stream_id.clone();
         joined_state = s.clone();
+        // Registered before the state lock is released: a group or stream change
+        // from now on reaches this session (lock order: state, then routing).
+        let (routing_tx, rx) = watch::channel(initial_routing.clone());
+        ctx.routing_senders
+            .lock()
+            .await
+            .insert(client_id.clone(), routing_tx);
+        routing_rx = rx;
     }
-
-    let (routing_tx, routing_rx) = watch::channel(initial_routing);
-    ctx.routing_senders
-        .lock()
-        .await
-        .insert(client_id.clone(), routing_tx);
 
     let _ = event_tx
         .send(ServerEvent::ClientConnected {
@@ -446,6 +451,7 @@ where
         stream,
         chunk_rx,
         settings_rx,
+        routing: initial_routing,
         routing_rx,
         #[cfg(feature = "custom-protocol")]
         custom_rx,
@@ -486,6 +492,10 @@ struct SessionLoop<'a, S> {
     stream: S,
     chunk_rx: broadcast::Receiver<WireChunkData>,
     settings_rx: mpsc::Receiver<ClientSettingsUpdate>,
+    /// The routing the client was set up for (its codec header was sent for
+    /// this stream). Not `routing_rx.borrow()`: a change that arrived before the
+    /// loop runs must still count as a stream switch.
+    routing: SessionRouting,
     routing_rx: watch::Receiver<SessionRouting>,
     #[cfg(feature = "custom-protocol")]
     custom_rx: mpsc::Receiver<CustomOutbound>,
@@ -502,6 +512,7 @@ where
         stream,
         mut chunk_rx,
         mut settings_rx,
+        mut routing,
         mut routing_rx,
         #[cfg(feature = "custom-protocol")]
         mut custom_rx,
@@ -510,7 +521,6 @@ where
         ctx,
     } = args;
     let (mut reader, mut writer) = tokio::io::split(stream);
-    let mut routing = routing_rx.borrow().clone();
 
     loop {
         // Drain pending custom outbound before blocking on select.
@@ -915,6 +925,66 @@ mod tests {
         assert!(should_send_chunk(&chunk("z1"), &r1, false));
         assert!(!should_send_chunk(&chunk("z1"), &r2, false));
         assert!(should_send_chunk(&chunk("z2"), &r2, false));
+    }
+
+    /// A group's stream change that arrives after the client got its codec
+    /// header but before the session loop runs is still a stream switch: the
+    /// client gets the new stream's codec header (before, the loop took the
+    /// changed routing as its starting point and the client stayed without a
+    /// codec, silent).
+    #[tokio::test]
+    async fn stream_change_before_the_loop_runs_sends_the_codec_header() {
+        let server = SessionServer::new(SessionServerConfig {
+            buffer_ms: 1000,
+            auth: None,
+            client_filter: None,
+            shared_state: Arc::new(Mutex::new(crate::state::ServerState::default())),
+            default_stream: "old".into(),
+            send_audio_to_muted: false,
+        });
+        server.register_stream_codec("new", "pcm", b"hdr").await;
+
+        let (routing_tx, routing_rx) = watch::channel(routing("old", false, false));
+        // The engine moves the client's group before the loop starts.
+        routing_tx.send(routing("new", false, false)).unwrap();
+
+        let (server_io, mut client_io) = tokio::io::duplex(64 * 1024);
+        let (_chunk_tx, chunk_rx) = broadcast::channel(4);
+        let (_settings_tx, settings_rx) = mpsc::channel(1);
+        #[cfg(feature = "custom-protocol")]
+        let (_custom_tx, custom_rx) = mpsc::channel(1);
+        let (event_tx, _event_rx) = mpsc::channel(16);
+        let session = session_loop(SessionLoop {
+            stream: server_io,
+            chunk_rx,
+            settings_rx,
+            routing: routing("old", false, false),
+            routing_rx,
+            #[cfg(feature = "custom-protocol")]
+            custom_rx,
+            event_tx,
+            client_id: "c1".into(),
+            ctx: &server.ctx,
+        });
+        let client = async {
+            let msg = tokio::time::timeout(
+                std::time::Duration::from_secs(2),
+                read_frame_from(&mut client_io),
+            )
+            .await
+            .expect("no codec header for the new stream")
+            .unwrap();
+            drop(client_io);
+            msg
+        };
+        let (msg, _) = tokio::join!(client, session);
+        match msg.payload {
+            MessagePayload::CodecHeader(h) => {
+                assert_eq!(h.codec, "pcm");
+                assert_eq!(h.payload, b"hdr");
+            }
+            other => panic!("expected a codec header, got {other:?}"),
+        }
     }
 
     #[test]
